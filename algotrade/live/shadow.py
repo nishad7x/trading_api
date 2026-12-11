@@ -137,8 +137,10 @@ class ShadowRunner:
     def __init__(self, backend: MT5Backend, settings: Settings, watchlist: list[WatchItem],
                  log_dir: str = "logs/shadow", state_dir: str = "data/state_shadow",
                  limits_path: str = "config/risk.yaml", lookback: int = 600,
+                 research_path: str = "reports/research_M15.json",
                  clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)):
         self.backend, self.watchlist, self.lookback, self.clock = backend, watchlist, lookback, clock
+        self.research_path = research_path
         shadow_settings = settings.model_copy(update={"mode": ExecutionMode.SHADOW})  # never sends
         self.log_dir = Path(log_dir)
         self.gate = ExecutionGate(backend, shadow_settings, RiskEngine(load_limits(limits_path), settings.symbol_list),
@@ -151,6 +153,12 @@ class ShadowRunner:
         self.log_dir.mkdir(parents=True, exist_ok=True)
         with (self.log_dir / name).open("a") as f:
             f.write(json.dumps(rec, default=str) + "\n")
+
+    def _research_row(self, w: WatchItem) -> Optional[dict[str, Any]]:
+        if not hasattr(self, "_board"):
+            p = Path(self.research_path)
+            self._board = json.loads(p.read_text()).get("leaderboard", []) if p.exists() else []
+        return next((b for b in self._board if b.get("symbol") == w.symbol and b.get("strategy") == w.strategy), None)
 
     def step(self) -> list[dict[str, Any]]:
         """Process every watchlist item once. Returns the events produced (for logging/tests)."""
@@ -197,6 +205,14 @@ class ShadowRunner:
                         w.key, w.symbol, w.strategy, intent.direction, last_t, d.lots, intent.sl, intent.tp,
                         d.risk_amount / d.lots if d.lots else 0.0, reason=intent.reason)
                     rec["paper_open"] = True
+            try:  # advisory explanation only; it never changes the decision above
+                from ..agents import explain_signal, narrate
+                exp = explain_signal(bars, intent.direction, w.symbol, intent.sl, spec.point,
+                                     research=self._research_row(w), risk={"status": rec.get("status", "skipped"),
+                                                                           "note": rec.get("note", rec.get("why"))})
+                rec["grade"], rec["explanation"] = exp.grade, narrate(exp)
+            except Exception as exc:
+                rec["explanation"] = f"(explanation unavailable: {exc})"
             self._write("signals.jsonl", {"time": self.clock().isoformat(), **rec})
             events.append(rec)
         self.book.save()

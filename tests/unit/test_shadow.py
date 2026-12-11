@@ -54,6 +54,7 @@ def test_shadow_never_sends_even_when_settings_say_demo(tmp_path):
     sigs = [e for e in seen if e.get("event") == "signal"]
     assert sigs and all(e["status"] in ("shadow", "rejected") for e in sigs)
     assert any(e.get("paper_open") for e in sigs)
+    assert all(e.get("grade") in ("A*", "A", "B", "C") and "grade" in e["explanation"] for e in sigs)
 
 
 def test_each_bar_is_evaluated_once(tmp_path):

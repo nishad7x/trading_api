@@ -68,9 +68,15 @@ with tab_shadow:
     if sigs.empty:
         st.info("No signals yet. Strategies only signal on a newly closed M15 bar that meets their rules.")
     else:
-        cols = [c for c in ("time", "bar", "key", "direction", "status", "lots", "risk_amount", "note",
+        cols = [c for c in ("time", "bar", "key", "direction", "grade", "status", "lots", "risk_amount", "note",
                             "intent.sl", "intent.tp", "intent.reason") if c in sigs]
         st.dataframe(sigs[cols].iloc[::-1], use_container_width=True)
+        if "explanation" in sigs:
+            st.subheader("Latest explanations")
+            for _, r in sigs.iloc[::-1].head(5).iterrows():
+                with st.expander(f"{r.get('bar')}  {r.get('key')}  {r.get('direction')}  grade {r.get('grade')}  "
+                                 f"[{r.get('status')}]"):
+                    st.text(r.get("explanation") or "")
     st.subheader("Closed paper trades")
     if trades.empty:
         st.info("No closed paper trades yet.")
