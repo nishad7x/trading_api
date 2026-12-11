@@ -1,0 +1,50 @@
+# Hand-reviewed applicability of every strategy documented in strategies/**.md to this
+# platform's instruments (XAUUSD, NAS100/USTEC/US100, EURUSD) at intraday frequency (M15 primary).
+# scripts/build_strategy_registry.py merges this with facts parsed from the docs into
+# config/strategy_registry.yaml. Classes:
+#   direct_xauusd | direct_forex | direct_nas100 | requires_adaptation | not_applicable
+# "direct" here still means "testable as a hypothesis", never "proven profitable".
+equities/cross-sectional-momentum: {classes: [not_applicable], why: "Needs a cross-section of many stocks; we trade 3 instruments."}
+equities/short-term-reversal: {classes: [requires_adaptation], why: "Single-instrument short-term reversal on M15/H1 bars is a different (intraday mean-reversion) hypothesis; re-derive and retest with spread costs.", maps_to: mean_reversion.short_term_reversal}
+equities/value-book-to-market: {classes: [not_applicable], why: "Accounting data for a stock universe."}
+equities/size-small-caps: {classes: [not_applicable], why: "Stock universe by market cap."}
+equities/low-volatility: {classes: [not_applicable], why: "Cross-sectional stock ranking."}
+equities/betting-against-beta: {classes: [not_applicable], why: "Cross-sectional leveraged long/short stock portfolio."}
+equities/quality-profitability: {classes: [not_applicable], why: "Accounting data."}
+equities/piotroski-f-score: {classes: [not_applicable], why: "Accounting data."}
+equities/accrual-anomaly: {classes: [not_applicable], why: "Accounting data."}
+equities/asset-growth: {classes: [not_applicable], why: "Accounting data."}
+equities/52-week-high: {classes: [requires_adaptation], why: "Cross-sectional in the paper; a single-index 'near N-period high' breakout filter on NAS100/XAUUSD is a different hypothesis.", maps_to: breakout.previous_high_low}
+equities/post-earnings-drift: {classes: [not_applicable], why: "Single-stock earnings events."}
+equities/earnings-announcement-premium: {classes: [not_applicable], why: "Single-stock earnings events."}
+equities/residual-momentum: {classes: [not_applicable], why: "Factor-model residuals across stocks."}
+equities/industry-momentum: {classes: [not_applicable], why: "Sector rotation across ETFs."}
+equities/turn-of-the-month: {classes: [requires_adaptation], why: "Daily calendar effect on equity indices; at most a daily filter for NAS100, not an M15 entry rule."}
+equities/overnight-vs-intraday: {classes: [requires_adaptation], why: "NAS100 CFD trades ~23h; useful as a session-split research question and for session filters.", maps_to: session_filter}
+equities/pairs-trading: {classes: [requires_adaptation], why: "Needs a second cointegrated instrument (e.g. NAS100 vs US500, EURUSD vs GBPUSD); not among the primary symbols."}
+equities/pca-statistical-arbitrage: {classes: [not_applicable], why: "Large stock universe."}
+equities/short-interest: {classes: [not_applicable], why: "Stock short-interest data."}
+multi-asset/time-series-momentum: {classes: [direct_xauusd, direct_forex, direct_nas100, requires_adaptation], why: "Each instrument on its own, so it applies, but the evidence is monthly/daily; on M15 use it as a higher-timeframe bias filter and re-validate.", maps_to: trend.time_series_momentum}
+multi-asset/trend-filter-asset-allocation: {classes: [requires_adaptation], why: "10-month SMA allocation; reusable only as a D1/H4 trend regime filter.", maps_to: regime.ma_slope}
+multi-asset/dual-momentum: {classes: [not_applicable], why: "Asset-allocation switch between equity markets and bonds."}
+multi-asset/value-and-momentum-everywhere: {classes: [not_applicable], why: "Cross-sectional across many markets."}
+multi-asset/risk-parity: {classes: [not_applicable], why: "Portfolio allocation across asset classes."}
+multi-asset/volatility-targeting: {classes: [direct_xauusd, direct_forex, direct_nas100], why: "Applies per instrument as a position-sizing overlay (risk engine), not as an entry signal.", maps_to: risk.volatility_sizing}
+multi-asset/halloween-sell-in-may: {classes: [not_applicable], why: "Monthly seasonal; contested evidence and irrelevant to M15 entries."}
+commodities/commodity-term-structure: {classes: [not_applicable], why: "Needs the futures curve; spot/CFD gold exposes only swap rates."}
+commodities/commodity-momentum: {classes: [requires_adaptation], why: "Cross-sectional in the paper; single-instrument XAUUSD trend is covered by time-series momentum.", maps_to: trend.time_series_momentum}
+commodities/commodity-skewness: {classes: [not_applicable], why: "Cross-section of commodities."}
+currencies/fx-carry: {classes: [not_applicable], why: "Monthly rank across G10; one pair at M15 cannot express it. Broker swap still matters as a cost."}
+currencies/dollar-carry: {classes: [not_applicable], why: "Basket-level monthly signal."}
+currencies/currency-momentum: {classes: [direct_forex, requires_adaptation], why: "EURUSD trend on its own is testable; evidence is monthly, so treat intraday versions as new hypotheses.", maps_to: trend.time_series_momentum}
+currencies/currency-value: {classes: [not_applicable], why: "PPP value across currencies, multi-year horizon."}
+crypto/crypto-trend-following: {classes: [requires_adaptation], why: "Logic is the same trend rule; not a target instrument here.", maps_to: trend.ema_crossover}
+crypto/crypto-cross-sectional-factors: {classes: [not_applicable], why: "Coin universe."}
+crypto/funding-rate-basis: {classes: [not_applicable], why: "Perpetual futures funding."}
+options-volatility/volatility-risk-premium: {classes: [not_applicable], why: "Needs options."}
+options-volatility/vix-futures-basis: {classes: [not_applicable], why: "Needs VIX futures."}
+options-volatility/dispersion-trading: {classes: [not_applicable], why: "Needs index and single-stock options."}
+market-microstructure/market-making: {classes: [not_applicable], why: "Retail CFD account cannot quote both sides."}
+market-microstructure/order-book-imbalance: {classes: [not_applicable], why: "Needs real depth-of-book. MT5 tick volume is NOT order flow; do not substitute it."}
+market-microstructure/optimal-execution: {classes: [requires_adaptation], why: "Relevant only for slippage modelling at our size; informs the backtest cost model."}
+market-microstructure/prediction-market-mispricing: {classes: [not_applicable], why: "Prediction markets."}

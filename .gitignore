@@ -10,3 +10,12 @@ results/
 .ipynb_checkpoints/
 
 !assets/*.png
+
+# AlgoTrade platform
+.env.*
+!.env.example
+logs/
+reports/
+*.ex5
+*.parquet
+*.duckdb
