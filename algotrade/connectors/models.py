@@ -161,6 +161,7 @@ class Bar(BaseModel):
     tick_volume: int
     spread: int = Field(description="Spread in points as recorded by the broker for the bar")
     real_volume: int = Field(default=0, description="Exchange volume; 0 for most CFD/FX symbols")
+    server_epoch: int = Field(default=0, description="Raw MT5 bar time: broker server wall clock encoded as epoch")
 
 
 class Position(BaseModel):

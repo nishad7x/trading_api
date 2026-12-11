@@ -97,7 +97,8 @@ class BridgeBackend(MT5Backend):
 
     def _bars(self, rows: list[list[float]]) -> list[Bar]:
         return [Bar(time=self.clock.to_utc(r[0]), open=r[1], high=r[2], low=r[3], close=r[4],
-                    tick_volume=int(r[5]), spread=int(r[6]), real_volume=int(r[7])) for r in rows]
+                    tick_volume=int(r[5]), spread=int(r[6]), real_volume=int(r[7]), server_epoch=int(r[0]))
+                for r in rows]
 
     def rates(self, symbol: str, timeframe: Timeframe, start_pos: int, count: int) -> list[Bar]:
         out: list[Bar] = []
