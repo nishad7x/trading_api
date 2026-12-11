@@ -30,7 +30,7 @@ python -m algotrade.cli gen-token          # copy the output
    errors, send the compiler output. Do not edit around them.
 3. **Tools → Options → Expert Advisors**:
    * tick **Allow algorithmic trading** (needed for the EA to run at all; trading itself stays off in the EA);
-   * tick **Allow WebRequest for listed URL** and add `http://127.0.0.1:8765`.
+   * tick **Allow WebRequest for listed URL** and add `http://127.0.0.1:8799`.
 4. Open any chart (for example XAUUSD M15) and drag **MT5BridgeEA** onto it. In the inputs:
    * `BridgeToken` = the same token as in `.env`
    * leave `AllowTrading=false` and `AllowRealAccount=false`
@@ -58,10 +58,10 @@ Install Windows Python into the same prefix
 | Symptom | Fix |
 |---|---|
 | CLI says `No EA heartbeat` | EA not attached, or the smiley/hat icon on the chart is grey: enable **Algo Trading** in the toolbar |
-| Experts log: `WebRequest blocked` / error 4014 | Add `http://127.0.0.1:8765` exactly (scheme and port) to the allow-list, then re-attach the EA |
+| Experts log: `WebRequest blocked` / error 4014 | Add `http://127.0.0.1:8799` exactly (scheme and port) to the allow-list, then re-attach the EA |
 | Experts log: `HTTP 401` | Token in the EA input differs from `BRIDGE_TOKEN` |
 | Experts log: `HTTP 426` | EA and Python versions differ: copy the current `.mq5` and recompile |
-| `bridge unreachable (err 5203/5200)` | Python bridge not running, or another program owns port 8765 (change `BRIDGE_PORT` and the allow-list URL) |
+| `bridge unreachable (err 5203/5200)` | Python bridge not running, or another program owns port 8799 (change `BRIDGE_PORT` and the allow-list URL) |
 | Step 2 says broker link DOWN | Terminal is not logged in, or the broker server is unreachable |
 | Step 7 WARN stale ticks | Market closed (weekend or daily break). Re-run during market hours |
 | Step 9 WARN zero tick value | Symbol not synced yet: open it in Market Watch once, then re-run |

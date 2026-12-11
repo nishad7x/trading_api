@@ -34,7 +34,7 @@ class Settings(BaseSettings):
 
     # --- EA bridge (localhost, authenticated)
     bridge_host: str = Field(default="127.0.0.1", alias="BRIDGE_HOST")
-    bridge_port: int = Field(default=8765, alias="BRIDGE_PORT")
+    bridge_port: int = Field(default=8799, alias="BRIDGE_PORT")
     bridge_token: Optional[SecretStr] = Field(default=None, alias="BRIDGE_TOKEN")
     bridge_allow_non_loopback: bool = Field(default=False, alias="BRIDGE_ALLOW_NON_LOOPBACK")
     bridge_heartbeat_timeout_s: float = Field(default=10.0, alias="BRIDGE_HEARTBEAT_TIMEOUT_S")

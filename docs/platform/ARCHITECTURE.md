@@ -30,7 +30,7 @@ repo as documentation, so new code goes under `algotrade/<module>` to avoid mixi
 
 ## Data flow
 ```text
-MT5 terminal (Wine) --MT5BridgeEA--WebRequest--> 127.0.0.1:8765 bridge_server (token, loopback)
+MT5 terminal (Wine) --MT5BridgeEA--WebRequest--> 127.0.0.1:8799 bridge_server (token, loopback)
                                                       |
                                         BridgeBackend (MT5Backend)
                                                       |

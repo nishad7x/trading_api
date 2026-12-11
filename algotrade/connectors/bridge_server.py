@@ -162,7 +162,7 @@ def create_app(hub: BridgeHub, token: str, allow_non_loopback: bool = False) -> 
 class BridgeServer:
     """Runs uvicorn in a daemon thread so scripts can use the bridge synchronously."""
 
-    def __init__(self, hub: BridgeHub, token: str, host: str = "127.0.0.1", port: int = 8765,
+    def __init__(self, hub: BridgeHub, token: str, host: str = "127.0.0.1", port: int = 8799,
                  allow_non_loopback: bool = False):
         import uvicorn
 

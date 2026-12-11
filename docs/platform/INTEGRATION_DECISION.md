@@ -22,7 +22,7 @@ Status: **designed and unit-tested; not yet verified against a live terminal.** 
 
 * `WebRequest` is outbound-only, so MT5 opens no listening port and nothing on the network can reach the
   terminal directly.
-* Wine maps Windows sockets to macOS loopback, so `http://127.0.0.1:8765` reaches the Python process.
+* Wine maps Windows sockets to macOS loopback, so `http://127.0.0.1:8799` reaches the Python process.
 * `WebRequest` needs the URL in *Tools → Options → Expert Advisors → Allow WebRequest for listed URL*. This
   allow-list is an extra guard.
 * Polling (250 ms default) adds well under a second of latency. That is fine for M15 decisions, but this is

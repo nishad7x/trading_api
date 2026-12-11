@@ -9,7 +9,7 @@
 //| result as JSON to <BridgeUrl>/bridge/v1/result.                  |
 //|                                                                  |
 //| Setup: Tools > Options > Expert Advisors >                       |
-//|   [x] Allow WebRequest for listed URL: http://127.0.0.1:8765     |
+//|   [x] Allow WebRequest for listed URL: http://127.0.0.1:8799     |
 //|                                                                  |
 //| Safety gates enforced HERE, independently of Python:             |
 //|   * AllowTrading=false by default -> order_send always refused   |
@@ -20,14 +20,14 @@
 //| Educational/research software. Not financial advice.            |
 //+------------------------------------------------------------------+
 #property copyright "AlgoTrade (built on awesome-claude-trading)"
-#property version   "0.10"
+#property version   "0.100"
 #property strict
 
 #define EA_VERSION       "0.1.0"
 #define PROTOCOL_VERSION 1
 #define MAX_TICK_ROWS    100000
 
-input string BridgeUrl        = "http://127.0.0.1:8765"; // Bridge URL (must be in the WebRequest allow-list)
+input string BridgeUrl        = "http://127.0.0.1:8799"; // Bridge URL (must be in the WebRequest allow-list)
 input string BridgeToken      = "";                      // Same value as BRIDGE_TOKEN in your .env (>= 32 chars)
 input int    PollMs           = 250;                     // Poll interval, ms
 input int    HttpTimeoutMs    = 3000;                    // WebRequest timeout, ms
@@ -451,7 +451,7 @@ string CmdOrderCheck()
    MqlTradeCheckResult cr;
    BuildRequest(req);
    ZeroMemory(cr);
-   OrderCheck(req, cr);   // false on rejection; the retcode explains why
+   if(!OrderCheck(req, cr)) { /* rejection is reported through cr.retcode below */ }
    return("{" + KV("retcode", JInt(cr.retcode)) + "," + KV("comment", JStr(cr.comment)) + "," +
           KV("balance", JNum(cr.balance)) + "," + KV("equity", JNum(cr.equity)) + "," + KV("profit", JNum(cr.profit)) + "," +
           KV("margin", JNum(cr.margin)) + "," + KV("margin_free", JNum(cr.margin_free)) + "," +
