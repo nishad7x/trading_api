@@ -395,6 +395,21 @@ def cmd_shadow_report(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_dashboard(a: argparse.Namespace) -> int:
+    """Start the read-only dashboard on localhost only."""
+    import subprocess
+    try:
+        import streamlit  # noqa: F401
+    except ImportError:
+        print("streamlit is not installed: pip install -r requirements-dashboard.txt")
+        return 2
+    app = Path(__file__).parent / "dashboard" / "app.py"
+    cmd = [sys.executable, "-m", "streamlit", "run", str(app), "--server.address", "127.0.0.1",
+           "--server.port", str(a.port), "--server.headless", "true", "--browser.gatherUsageStats", "false"]
+    print(f"dashboard on http://127.0.0.1:{a.port}  (read-only, localhost only; Ctrl+C to stop)")
+    return subprocess.call(cmd)
+
+
 def pd_ts(x: str):  # type: ignore[no-untyped-def]
     import pandas as pd
     return pd.Timestamp(x, tz="UTC")
@@ -458,6 +473,9 @@ def main(argv: list[str] | None = None) -> int:
     sh.add_argument("--once", action="store_true")
     sh.add_argument("--wait", type=float, default=60)
     sh.set_defaults(fn=cmd_shadow)
+    db = sub.add_parser("dashboard", help="read-only local dashboard (Streamlit, 127.0.0.1 only)")
+    db.add_argument("--port", type=int, default=8501)
+    db.set_defaults(fn=cmd_dashboard)
     sr = sub.add_parser("shadow-report", help="summarise shadow signals and paper trades")
     sr.add_argument("--log-dir", default="logs/shadow")
     sr.set_defaults(fn=cmd_shadow_report)
