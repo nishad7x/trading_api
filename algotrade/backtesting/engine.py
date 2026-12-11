@@ -46,9 +46,18 @@ class InstrumentSpec:
     digits: int = 2
 
     @classmethod
-    def from_symbol_spec(cls, s) -> "InstrumentSpec":  # type: ignore[no-untyped-def]
-        return cls(s.name, s.point, s.trade_tick_size, s.trade_tick_value_loss or s.trade_tick_value, s.volume_min,
-                   s.volume_max, s.volume_step, s.trade_stops_level, s.digits)
+    def from_symbol_spec(cls, s, account_currency: str = "USD") -> "InstrumentSpec":  # type: ignore[no-untyped-def]
+        """Uses the broker tick value, except when the profit currency is the account currency and the
+        tick value disagrees with contract_size x tick_size. Alpari demo reports XAUUSD tick value 0.1 for a
+        100 oz contract; MT5's OrderCalcProfit confirmed 1.0. The ratio-based results (PF, % drawdown) do
+        not depend on this, but lot sizes and minimum-lot rejections do."""
+        tv = s.trade_tick_value_loss or s.trade_tick_value
+        if s.currency_profit == account_currency and s.trade_contract_size > 0:
+            expect = s.trade_contract_size * s.trade_tick_size
+            if expect > 0 and abs(tv / expect - 1) > 0.02:
+                tv = expect
+        return cls(s.name, s.point, s.trade_tick_size, tv, s.volume_min, s.volume_max, s.volume_step,
+                   s.trade_stops_level, s.digits)
 
 
 @dataclass(frozen=True)

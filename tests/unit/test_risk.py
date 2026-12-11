@@ -286,3 +286,10 @@ def test_broker_calc_profit_overrides_a_wrong_tick_value(tmp_path):
     # if the broker really booked $10 per 1.00, the size follows the broker: 1.00 lot for $50
     r = gate(tmp_path / "c", "shadow", StubBackend(sp=bad, calc=10)).submit(intent())
     assert r.decision.lots == pytest.approx(1.0)
+
+
+def test_backtest_spec_corrects_inconsistent_tick_value():
+    from algotrade.backtesting.engine import InstrumentSpec
+    bad = spec(trade_tick_value=0.1, trade_tick_value_loss=0.1, trade_tick_value_profit=0.1)
+    assert InstrumentSpec.from_symbol_spec(bad).tick_value == pytest.approx(1.0)
+    assert InstrumentSpec.from_symbol_spec(spec()).tick_value == pytest.approx(1.0)
