@@ -270,6 +270,10 @@ string CmdSymbolInfo(const string sym, string &err)
           KV("currency_margin", JStr(SymbolInfoString(sym, SYMBOL_CURRENCY_MARGIN))) + "," +
           KV("spread", JInt(SymbolInfoInteger(sym, SYMBOL_SPREAD))) + "," +
           KV("spread_float", JBool(SymbolInfoInteger(sym, SYMBOL_SPREAD_FLOAT) != 0)) + "," +
+          KV("swap_mode", JInt(SymbolInfoInteger(sym, SYMBOL_SWAP_MODE))) + "," +
+          KV("swap_long", JNum(SymbolInfoDouble(sym, SYMBOL_SWAP_LONG))) + "," +
+          KV("swap_short", JNum(SymbolInfoDouble(sym, SYMBOL_SWAP_SHORT))) + "," +
+          KV("swap_rollover3days", JInt(SymbolInfoInteger(sym, SYMBOL_SWAP_ROLLOVER3DAYS))) + "," +
           KV("bid", JNum(SymbolInfoDouble(sym, SYMBOL_BID))) + "," +
           KV("ask", JNum(SymbolInfoDouble(sym, SYMBOL_ASK))) + "," +
           KV("sessions_quote", Sessions(sym, false)) + "," +

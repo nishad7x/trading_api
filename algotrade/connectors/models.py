@@ -118,6 +118,24 @@ class SymbolSpec(BaseModel):
     currency_margin: str = ""
     spread: int = Field(default=0, description="Current spread, points")
     spread_float: bool = True
+    swap_mode: int = 0  # ENUM_SYMBOL_SWAP_MODE: 0 disabled, 1 points, 2 base ccy, 3 margin ccy, 4 deposit ccy, ...
+    swap_long: float = 0.0
+    swap_short: float = 0.0
+    swap_rollover3days: int = 3  # weekday (0=Sunday) when triple swap is charged
+
+    def swap_per_lot_per_night(self) -> tuple[Optional[float], Optional[float]]:
+        """(long, short) swap in deposit currency per lot per night, where the mode allows exact conversion.
+
+        Returned as COSTS (positive = you pay). None if the mode needs data we do not have.
+        """
+        if self.swap_mode == 0:
+            return 0.0, 0.0
+        if self.swap_mode == 1:  # points
+            per_point = self.trade_tick_value / self.trade_tick_size * self.point
+            return -self.swap_long * per_point, -self.swap_short * per_point
+        if self.swap_mode == 4:  # deposit currency
+            return -self.swap_long, -self.swap_short
+        return None, None
     bid: Optional[float] = None
     ask: Optional[float] = None
     # day-of-week ("0"=Sunday) -> [(from_s, to_s)] seconds after midnight, broker server time

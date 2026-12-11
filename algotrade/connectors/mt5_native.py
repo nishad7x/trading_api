@@ -112,7 +112,8 @@ class NativeBackend(MT5Backend):
             trade_freeze_level=s.trade_freeze_level, trade_mode=s.trade_mode, trade_exemode=s.trade_exemode,
             filling_mode=s.filling_mode, order_mode=s.order_mode, currency_base=s.currency_base,
             currency_profit=s.currency_profit, currency_margin=s.currency_margin, spread=s.spread,
-            spread_float=s.spread_float, bid=s.bid, ask=s.ask)
+            spread_float=s.spread_float, bid=s.bid, ask=s.ask, swap_mode=s.swap_mode, swap_long=s.swap_long,
+            swap_short=s.swap_short, swap_rollover3days=s.swap_rollover3days)
 
     def symbol_select(self, symbol: str, enable: bool = True) -> bool:
         return bool(self.mt5.symbol_select(symbol, enable))

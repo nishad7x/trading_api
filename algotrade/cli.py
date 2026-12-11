@@ -112,8 +112,10 @@ def cmd_collect(a: argparse.Namespace) -> int:
     rc = 0
     try:
         backend.connect()
+        from .backtesting.runner import save_spec
         for canonical, sym in _resolve_symbols(backend, s.symbol_list).items():
             backend.symbol_select(sym, True)
+            save_spec(s.data_dir, backend.symbol_info(sym))
             for tf in [Timeframe(t) for t in a.tf]:
                 r = collect(backend, store, sym, tf, years=a.years or s.history_years)
                 print(f"{canonical:7} {sym:10} {tf.value:4} +{r.rows_fetched:>8} rows  stored "
@@ -196,6 +198,49 @@ def cmd_renormalize(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_backtest(a: argparse.Namespace) -> int:
+    from .backtesting.engine import BacktestConfig
+    from .backtesting.runner import cost_model_from_spec, load_spec, run_split, write_report
+    from .connectors.models import Timeframe
+    from .market_data.store import BarStore
+    from .strategies import REGISTRY
+    s = get_settings()
+    store = BarStore(s.data_dir)
+    names = sorted(REGISTRY) if a.strategy == ["all"] else a.strategy
+    rows = []
+    for sym in a.symbol:
+        spec = load_spec(s.data_dir, sym)
+        costs, notes = cost_model_from_spec(spec, a.commission, a.slippage, a.spread_mult)
+        bars = store.read(sym, Timeframe(a.tf))
+        if a.start:
+            bars = bars[bars["time"] >= pd_ts(a.start)].reset_index(drop=True)
+        if bars.empty:
+            print(f"{sym}: no stored {a.tf} bars; run collect first")
+            continue
+        print(f"\n{sym} {a.tf}: {len(bars)} bars {bars['time'].iat[0]} .. {bars['time'].iat[-1]}  "
+              f"commission/lot/side={a.commission} slippage={a.slippage}pts spread x{a.spread_mult}")
+        for n in notes:
+            print("  note:", n)
+        print(f"  {'strategy':22} {'IS trades':>9} {'IS PF':>6} {'IS net':>9} {'IS DD%':>7} | "
+              f"{'OOS trades':>10} {'OOS PF':>6} {'OOS net':>9} {'OOS DD%':>7}")
+        for name in names:
+            r = run_split(bars, REGISTRY[name](), spec, costs, BacktestConfig(initial_equity=a.equity, risk_pct=a.risk))
+            r["symbol"], r["timeframe"], r["cost_notes"] = sym, a.tf, notes
+            rows.append(r)
+            i, o = r["in_sample"], r["holdout"]
+            print(f"  {name:22} {i.get('total_trades', 0):>9} {str(i.get('profit_factor')):>6} "
+                  f"{i.get('net_profit', 0):>9.0f} {i.get('max_drawdown_pct', 0):>7.1f} | {o.get('total_trades', 0):>10} "
+                  f"{str(o.get('profit_factor')):>6} {o.get('net_profit', 0):>9.0f} {o.get('max_drawdown_pct', 0):>7.1f}")
+    write_report(rows, a.json)
+    print(f"\nreport written to {a.json}. Hold-out = last 30%, never used for tuning. Not a forecast of future results.")
+    return 0
+
+
+def pd_ts(x: str):  # type: ignore[no-untyped-def]
+    import pandas as pd
+    return pd.Timestamp(x, tz="UTC")
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     p = argparse.ArgumentParser(prog="algotrade")
@@ -220,6 +265,18 @@ def main(argv: list[str] | None = None) -> int:
     dr.set_defaults(fn=cmd_data_report)
     sub.add_parser("renormalize", help="recompute UTC times from raw server time after changing BROKER_CLOCK"
                    ).set_defaults(fn=cmd_renormalize)
+    bt = sub.add_parser("backtest", help="run strategies on stored bars (in-sample vs hold-out)")
+    bt.add_argument("--symbol", nargs="+", default=["XAUUSD", "NAS100"])
+    bt.add_argument("--tf", default="M15")
+    bt.add_argument("--strategy", nargs="+", default=["all"])
+    bt.add_argument("--start", default=None)
+    bt.add_argument("--equity", type=float, default=10_000)
+    bt.add_argument("--risk", type=float, default=0.5, help="risk per trade, %% of equity")
+    bt.add_argument("--commission", type=float, default=0.0, help="per lot per side, account currency")
+    bt.add_argument("--slippage", type=float, default=0.0, help="points")
+    bt.add_argument("--spread-mult", type=float, default=1.0)
+    bt.add_argument("--json", default="reports/backtest.json")
+    bt.set_defaults(fn=cmd_backtest)
     a = p.parse_args(argv)
     try:
         return a.fn(a)
