@@ -53,9 +53,11 @@ class BridgeBackend(MT5Backend):
         """Called only by the execution engine after its own mode/account checks."""
         self._trading_enabled = enabled
 
-    def _call(self, ctype: str, **params: Any) -> Any:
+    HISTORY_TIMEOUT_S = 90.0  # large CopyRates/CopyTicks windows can take a while on first sync
+
+    def _call(self, ctype: str, _timeout: float | None = None, **params: Any) -> Any:
         return self.hub.call(Command(ctype, {k: v for k, v in params.items() if v is not None}),
-                             self.command_timeout_s)
+                             _timeout or self.command_timeout_s)
 
     # ---------------------------------------------------------------- read-only
     def terminal_info(self) -> TerminalInfo:
@@ -97,14 +99,15 @@ class BridgeBackend(MT5Backend):
 
     def _bars(self, rows: list[list[float]]) -> list[Bar]:
         return [Bar(time=self.clock.to_utc(r[0]), open=r[1], high=r[2], low=r[3], close=r[4],
-                    tick_volume=int(r[5]), spread=int(r[6]), real_volume=int(r[7])) for r in rows]
+                    tick_volume=int(r[5]), spread=int(r[6]), real_volume=int(r[7]), server_epoch=int(r[0]))
+                for r in rows]
 
     def rates(self, symbol: str, timeframe: Timeframe, start_pos: int, count: int) -> list[Bar]:
         out: list[Bar] = []
         remaining, pos = count, start_pos
         while remaining > 0:
             n = min(remaining, MAX_BARS_PER_CALL)
-            rows = self._call("rates", symbol=symbol, tf=timeframe.value, start=pos, count=n)["rows"]
+            rows = self._call("rates", _timeout=self.HISTORY_TIMEOUT_S, symbol=symbol, tf=timeframe.value, start=pos, count=n)["rows"]
             out = self._bars(rows) + out  # older chunk goes first
             if len(rows) < n:
                 break
@@ -113,7 +116,7 @@ class BridgeBackend(MT5Backend):
         return out
 
     def rates_range(self, symbol: str, timeframe: Timeframe, date_from: datetime, date_to: datetime) -> list[Bar]:
-        rows = self._call("rates_range", symbol=symbol, tf=timeframe.value,
+        rows = self._call("rates_range", _timeout=self.HISTORY_TIMEOUT_S, symbol=symbol, tf=timeframe.value,
                           frm=self.clock.to_server_epoch(date_from), to=self.clock.to_server_epoch(date_to))["rows"]
         return self._bars(rows)
 
@@ -122,7 +125,7 @@ class BridgeBackend(MT5Backend):
         to = self.clock.to_server_epoch(date_to) * 1000
         rows: list[list[float]] = []
         while True:  # the EA caps each reply; page forward until it says it is complete
-            d = self._call("ticks_range", symbol=symbol, frm=frm, to=to)
+            d = self._call("ticks_range", _timeout=self.HISTORY_TIMEOUT_S, symbol=symbol, frm=frm, to=to)
             rows.extend(d["rows"])
             if not d.get("truncated") or not d["rows"]:
                 break

@@ -149,7 +149,13 @@ bool Post(const string path, const string body, string &reply)
          g_warned_url = true;
         }
       g_fail_streak++;
-      if(g_fail_streak % 40 == 1) PrintFormat("MT5BridgeEA: bridge unreachable (err %d). Is the Python bridge running?", err);
+      if(g_fail_streak % 240 == 1) PrintFormat("MT5BridgeEA: bridge unreachable (err %d). Is the Python bridge running?", err);
+      return(false);
+     }
+   if(code >= 1000)                              // terminal-side network error (e.g. 1001: nothing listening)
+     {
+      g_fail_streak++;
+      if(g_fail_streak % 240 == 1) PrintFormat("MT5BridgeEA: bridge not running (code %d). Start it with python -m algotrade.cli ...", code);
       return(false);
      }
    g_fail_streak = 0;

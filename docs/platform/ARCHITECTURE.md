@@ -19,6 +19,11 @@ algotrade/                  new Python package (all platform code)
     symbol_mapper.py        broker alias discovery (GOLD, XAUUSD.a, USTEC, EURUSDm, ...)
     server_clock.py         broker server time <-> UTC (DST-aware rules)
     diagnostics.py          section-18 read-only checks 1-10
+  market_data/
+    store.py                Parquet partitions (symbol/tf/year) + DuckDB `bars` view, idempotent upserts
+    collector.py            chunked incremental download, forming bar excluded, short history reported
+    quality.py              duplicates, OHLC sanity, gaps classified against broker trading sessions
+    clock_detect.py         infer broker DST rule (ny_close / fixed / EU) from weekly opens in H1 history
 mql5/MT5BridgeEA.mq5        the bridge EA (independent trading gates)
 config/                     strategy classification + generated registry
 scripts/                    detect_mt5_macos.sh, build_strategy_registry.py
@@ -44,8 +49,8 @@ LLM agents never hold a handle to `order_send`. Sizing, approval and the send ca
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Repo analysis, integration decision, strategy registry | **done** (this change) |
-| 2 | MT5 connectivity + account verification | **code + unit tests done; live check pending on your Mac** |
-| 3 | Data collection: Parquet + DuckDB, incremental, gap detection, broker-clock normalisation, 3y default | next |
+| 2 | MT5 connectivity + account verification | **done; live read-only check 10/10 PASS on Alpari demo (2026-12-11)** |
+| 3 | Data collection: Parquet + DuckDB, incremental, gap detection, broker-clock detection, 3y default | **code + tests done; first live collection pending** |
 | 4 | Indicators, SMC primitives (deterministic), strategy engine, intraday bid/ask event backtester extending qtlib's rules | after live data is verified |
 | 5 | Risk engine (broker-spec lot sizing, limits, circuit breakers) + execution validation | |
 | 6 | Agents (LangGraph) + explainability records | |

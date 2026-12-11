@@ -132,7 +132,8 @@ class NativeBackend(MT5Backend):
             raise self._err("copy_rates")
         return [Bar(time=self.clock.to_utc(int(r["time"])), open=float(r["open"]), high=float(r["high"]),
                     low=float(r["low"]), close=float(r["close"]), tick_volume=int(r["tick_volume"]),
-                    spread=int(r["spread"]), real_volume=int(r["real_volume"])) for r in arr]
+                    spread=int(r["spread"]), real_volume=int(r["real_volume"]), server_epoch=int(r["time"]))
+                for r in arr]
 
     def rates(self, symbol: str, timeframe: Timeframe, start_pos: int, count: int) -> list[Bar]:
         return self._bars(self.mt5.copy_rates_from_pos(symbol, self._tf(timeframe), start_pos, count))
