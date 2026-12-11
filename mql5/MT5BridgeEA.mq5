@@ -20,7 +20,7 @@
 //| Educational/research software. Not financial advice.            |
 //+------------------------------------------------------------------+
 #property copyright "AlgoTrade (built on awesome-claude-trading)"
-#property version   "0.100"
+#property version   "1.00"
 #property strict
 
 #define EA_VERSION       "0.1.0"

@@ -27,7 +27,7 @@ class BackendKind(str, Enum):
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore", env_ignore_empty=True)
 
     mode: ExecutionMode = Field(default=ExecutionMode.SHADOW, alias="ALGOTRADE_MODE")
     backend: BackendKind = Field(default=BackendKind.BRIDGE, alias="MT5_BACKEND")

@@ -31,3 +31,10 @@ def test_secrets_not_in_repr():
 def test_missing_token_message():
     with pytest.raises(RuntimeError, match="gen-token"):
         Settings(_env_file=None).require_bridge_token()
+
+
+def test_blank_values_in_env_are_ignored(tmp_path):
+    env = tmp_path / ".env"
+    env.write_text("MT5_LOGIN=\nREAL_TRADING_CONFIRM_LOGIN=\nBRIDGE_PORT=8799\n")
+    s = Settings(_env_file=str(env))
+    assert s.mt5_login is None and s.real_trading_confirm_login is None and s.bridge_port == 8799
