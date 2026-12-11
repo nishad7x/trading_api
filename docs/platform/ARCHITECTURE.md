@@ -51,7 +51,7 @@ LLM agents never hold a handle to `order_send`. Sizing, approval and the send ca
 | 1 | Repo analysis, integration decision, strategy registry | **done** (this change) |
 | 2 | MT5 connectivity + account verification | **done; live read-only check 10/10 PASS on Alpari demo (2026-12-11)** |
 | 3 | Data collection: Parquet + DuckDB, incremental, gap detection, broker-clock detection, 3y default | **code + tests done; first live collection pending** |
-| 4 | Indicators, SMC primitives (deterministic), strategy engine, intraday bid/ask event backtester extending qtlib's rules | after live data is verified |
+| 4 | Indicators, SMC primitives (deterministic), strategy engine, intraday bid/ask event backtester extending qtlib's rules | **first part in progress** (see BACKTESTING.md) |
 | 5 | Risk engine (broker-spec lot sizing, limits, circuit breakers) + execution validation | |
 | 6 | Agents (LangGraph) + explainability records | |
 | 7 | Dashboard (Streamlit) | |

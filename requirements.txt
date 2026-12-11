@@ -1,5 +1,5 @@
 # Platform dependencies (the original teaching scripts still use code/requirements.txt)
-pandas>=2.0
+pandas>=2.2
 numpy>=1.24
 pydantic>=2.6
 pydantic-settings>=2.2
