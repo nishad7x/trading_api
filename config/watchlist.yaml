@@ -1,0 +1,12 @@
+# Strategies run in SHADOW mode (Phase 8): live signals -> risk engine -> paper fills, never sent.
+# Params are the walk-forward "final_params" from the 2026-12-11 research run (reports/research_M15.json).
+watchlist:
+  - symbol: XAUUSD
+    strategy: donchian_breakout
+    params: {period: 55, sl_atr: 2.5}
+  - symbol: NAS100
+    strategy: confluence
+    params: {min_grade: "A*", tp_rr: 3.0}
+  - symbol: NAS100
+    strategy: volatility_squeeze
+    params: {squeeze_pct: 0.1, channel: 20}

@@ -366,6 +366,35 @@ def _dryrun(a: argparse.Namespace, s, backend) -> int:  # type: ignore[no-untype
     return 0
 
 
+def cmd_shadow(a: argparse.Namespace) -> int:
+    """Phase 8 shadow trading. Orders are never sent (the gate is forced to shadow mode)."""
+    from .live import ShadowRunner, load_watchlist
+    s = get_settings()
+    wl = load_watchlist(a.watchlist)
+    backend = make_backend()
+    if not _wait_for_ea(backend, a.wait):
+        return 2
+    print(f"SHADOW trading {len(wl)} watchlist items (nothing is ever sent): " + ", ".join(w.key for w in wl))
+    runner = ShadowRunner(backend, s, wl, log_dir=a.log_dir, state_dir=a.state_dir, limits_path=a.limits)
+    try:
+        if a.once:
+            for e in runner.step():
+                print(json.dumps(e, default=str))
+        else:
+            runner.run(poll_s=a.poll)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        backend.shutdown()
+    return 0
+
+
+def cmd_shadow_report(a: argparse.Namespace) -> int:
+    from .live.shadow import shadow_report
+    print(json.dumps(shadow_report(a.log_dir), indent=2))
+    return 0
+
+
 def pd_ts(x: str):  # type: ignore[no-untyped-def]
     import pandas as pd
     return pd.Timestamp(x, tz="UTC")
@@ -420,6 +449,18 @@ def main(argv: list[str] | None = None) -> int:
     rs.add_argument("--min-trades", type=int, default=30)
     rs.add_argument("--json", default="reports/research.json")
     rs.set_defaults(fn=cmd_research)
+    sh = sub.add_parser("shadow", help="Phase 8: live signals -> risk engine -> paper fills; never sends orders")
+    sh.add_argument("--watchlist", default="config/watchlist.yaml")
+    sh.add_argument("--limits", default="config/risk.yaml")
+    sh.add_argument("--log-dir", default="logs/shadow")
+    sh.add_argument("--state-dir", default="data/state_shadow")
+    sh.add_argument("--poll", type=float, default=20.0, help="seconds between checks for a new closed bar")
+    sh.add_argument("--once", action="store_true")
+    sh.add_argument("--wait", type=float, default=60)
+    sh.set_defaults(fn=cmd_shadow)
+    sr = sub.add_parser("shadow-report", help="summarise shadow signals and paper trades")
+    sr.add_argument("--log-dir", default="logs/shadow")
+    sr.set_defaults(fn=cmd_shadow_report)
     for name, fn, hlp in (("risk-status", cmd_risk_status, "show risk limits and persisted risk state"),
                           ("kill", cmd_kill, "turn the kill switch on (or --reset to clear it)"),
                           ("risk-dryrun", cmd_risk_dryrun, "evaluate a hypothetical trade on the live account; never sends")):
