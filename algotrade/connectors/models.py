@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import Enum, IntEnum
-from typing import Any
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
@@ -59,8 +59,8 @@ class TerminalInfo(BaseModel):
     company: str = ""
     path: str = ""
     build: int = 0
-    ping_ms: float | None = None
-    server_time_offset_s: int | None = Field(
+    ping_ms: Optional[float] = None
+    server_time_offset_s: Optional[int] = Field(
         default=None, description="Broker server time minus UTC, seconds (from EA TimeTradeServer-TimeGMT)")
 
 
@@ -78,7 +78,7 @@ class AccountInfo(BaseModel):
     profit: float = Field(description="Floating P&L")
     margin: float = Field(description="Used margin")
     margin_free: float
-    margin_level: float | None = Field(default=None, description="Percent; None when no margin used")
+    margin_level: Optional[float] = Field(default=None, description="Percent; None when no margin used")
     trade_allowed: bool = Field(description="Account allows trading")
     trade_expert: bool = Field(description="Account allows Expert Advisor trading")
 
@@ -101,8 +101,8 @@ class SymbolSpec(BaseModel):
     point: float
     trade_tick_size: float
     trade_tick_value: float
-    trade_tick_value_profit: float | None = None
-    trade_tick_value_loss: float | None = None
+    trade_tick_value_profit: Optional[float] = None
+    trade_tick_value_loss: Optional[float] = None
     trade_contract_size: float
     volume_min: float
     volume_max: float
@@ -118,8 +118,8 @@ class SymbolSpec(BaseModel):
     currency_margin: str = ""
     spread: int = Field(default=0, description="Current spread, points")
     spread_float: bool = True
-    bid: float | None = None
-    ask: float | None = None
+    bid: Optional[float] = None
+    ask: Optional[float] = None
     # day-of-week ("0"=Sunday) -> [(from_s, to_s)] seconds after midnight, broker server time
     sessions_quote: dict[str, list[tuple[int, int]]] = Field(default_factory=dict)
     sessions_trade: dict[str, list[tuple[int, int]]] = Field(default_factory=dict)
@@ -176,7 +176,7 @@ class Position(BaseModel):
     swap: float = 0.0
     magic: int = 0
     comment: str = ""
-    time: datetime | None = None
+    time: Optional[datetime] = None
     identifier: int = 0
 
 
@@ -190,7 +190,7 @@ class PendingOrder(BaseModel):
     tp: float
     magic: int = 0
     comment: str = ""
-    time_setup: datetime | None = None
+    time_setup: Optional[datetime] = None
 
 
 class Deal(BaseModel):
@@ -208,7 +208,7 @@ class Deal(BaseModel):
     fee: float = 0.0
     magic: int = 0
     comment: str = ""
-    time: datetime | None = None
+    time: Optional[datetime] = None
 
 
 class OrderRequest(BaseModel):

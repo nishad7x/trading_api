@@ -8,6 +8,7 @@ from __future__ import annotations
 import ipaddress
 from enum import Enum
 from functools import lru_cache
+from typing import Optional
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -34,16 +35,16 @@ class Settings(BaseSettings):
     # --- EA bridge (localhost, authenticated)
     bridge_host: str = Field(default="127.0.0.1", alias="BRIDGE_HOST")
     bridge_port: int = Field(default=8765, alias="BRIDGE_PORT")
-    bridge_token: SecretStr | None = Field(default=None, alias="BRIDGE_TOKEN")
+    bridge_token: Optional[SecretStr] = Field(default=None, alias="BRIDGE_TOKEN")
     bridge_allow_non_loopback: bool = Field(default=False, alias="BRIDGE_ALLOW_NON_LOOPBACK")
     bridge_heartbeat_timeout_s: float = Field(default=10.0, alias="BRIDGE_HEARTBEAT_TIMEOUT_S")
     bridge_command_timeout_s: float = Field(default=20.0, alias="BRIDGE_COMMAND_TIMEOUT_S")
 
     # --- native MetaTrader5 package (Windows Python only)
-    mt5_terminal_path: str | None = Field(default=None, alias="MT5_TERMINAL_PATH")
-    mt5_login: int | None = Field(default=None, alias="MT5_LOGIN")
-    mt5_password: SecretStr | None = Field(default=None, alias="MT5_PASSWORD")
-    mt5_server: str | None = Field(default=None, alias="MT5_SERVER")
+    mt5_terminal_path: Optional[str] = Field(default=None, alias="MT5_TERMINAL_PATH")
+    mt5_login: Optional[int] = Field(default=None, alias="MT5_LOGIN")
+    mt5_password: Optional[SecretStr] = Field(default=None, alias="MT5_PASSWORD")
+    mt5_server: Optional[str] = Field(default=None, alias="MT5_SERVER")
 
     # --- reconnection
     reconnect_max_attempts: int = Field(default=5, ge=1, le=50, alias="RECONNECT_MAX_ATTEMPTS")
@@ -52,7 +53,7 @@ class Settings(BaseSettings):
 
     # --- real trading guards (all must hold; never switched automatically)
     real_trading_enabled: bool = Field(default=False, alias="REAL_TRADING_ENABLED")
-    real_trading_confirm_login: int | None = Field(default=None, alias="REAL_TRADING_CONFIRM_LOGIN")
+    real_trading_confirm_login: Optional[int] = Field(default=None, alias="REAL_TRADING_CONFIRM_LOGIN")
 
     # --- instruments (canonical names; broker aliases are discovered). EURUSD is supported but off by default.
     symbols: str = Field(default="XAUUSD,NAS100", alias="ALGOTRADE_SYMBOLS")
@@ -70,7 +71,7 @@ class Settings(BaseSettings):
 
     @field_validator("bridge_token")
     @classmethod
-    def _token_strength(cls, v: SecretStr | None) -> SecretStr | None:
+    def _token_strength(cls, v: Optional[SecretStr]) -> Optional[SecretStr]:
         if v is not None and len(v.get_secret_value()) < 32:
             raise ValueError("BRIDGE_TOKEN must be at least 32 characters (python -m algotrade.cli gen-token)")
         return v

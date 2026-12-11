@@ -4,7 +4,7 @@ Everything below runs on **your Mac**. It is read only: no orders are placed.
 
 ## 0. Prerequisites
 * MetaTrader 5 for Mac (official app from metatrader5.com or your broker), logged into your **demo** account.
-* Python 3.11+ on macOS (`brew install python@3.12` or python.org).
+* Python 3.9+ on macOS. The built-in `python3` (3.9) works; 3.12 from Homebrew (`brew install python@3.12`) is recommended because 3.9 no longer gets security fixes.
 
 ## 1. Find your installation
 ```bash
