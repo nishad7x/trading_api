@@ -79,6 +79,24 @@ class BarStore:
         t = pd.read_parquet(files[-1], columns=["time"])["time"]
         return None if t.empty else t.max()
 
+    def series(self) -> list[tuple[str, Timeframe]]:
+        out = []
+        for sd in sorted(self.root.glob("symbol=*")):
+            for td in sorted(sd.glob("tf=*")):
+                out.append((sd.name.split("=", 1)[1], Timeframe(td.name.split("=", 1)[1])))
+        return out
+
+    def renormalize(self, symbol: str, tf: Timeframe, to_utc) -> int:  # type: ignore[no-untyped-def]
+        """Recompute UTC ``time`` from the raw ``server_epoch`` with a (new) broker clock rule."""
+        df = self.read(symbol, tf)
+        if df.empty:
+            return 0
+        df["time"] = pd.to_datetime([to_utc(int(e)) for e in df["server_epoch"]], utc=True)
+        for f in self._dir(symbol, tf).glob("year=*.parquet"):
+            f.unlink()
+        self.write(symbol, tf, df)
+        return len(df)
+
     def duckdb(self):  # type: ignore[no-untyped-def]
         """DuckDB connection with a ``bars`` view over every stored partition."""
         import duckdb

@@ -181,6 +181,21 @@ def cmd_data_report(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_renormalize(a: argparse.Namespace) -> int:
+    from .connectors.server_clock import ServerClock
+    from .market_data.store import BarStore
+    s = get_settings()
+    if s.broker_clock == "live":
+        print("BROKER_CLOCK=live has no fixed rule; set e.g. BROKER_CLOCK=tz:Europe/Athens in .env first")
+        return 2
+    clock = ServerClock(s.broker_clock)
+    store = BarStore(s.data_dir)
+    for sym, tf in store.series():
+        n = store.renormalize(sym, tf, clock.to_utc)
+        print(f"{sym:10} {tf.value:4} {n:>8} bars re-timed with BROKER_CLOCK={s.broker_clock}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     p = argparse.ArgumentParser(prog="algotrade")
@@ -203,6 +218,8 @@ def main(argv: list[str] | None = None) -> int:
     dr.add_argument("--wait", type=float, default=60)
     dr.add_argument("--json", default="reports/data_quality.json")
     dr.set_defaults(fn=cmd_data_report)
+    sub.add_parser("renormalize", help="recompute UTC times from raw server time after changing BROKER_CLOCK"
+                   ).set_defaults(fn=cmd_renormalize)
     a = p.parse_args(argv)
     try:
         return a.fn(a)

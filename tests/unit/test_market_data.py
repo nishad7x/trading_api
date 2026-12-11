@@ -184,3 +184,16 @@ def test_duckdb_view(tmp_path):
     con = store.duckdb()
     n, sym, tf = con.execute("select count(*), any_value(symbol), any_value(tf) from bars").fetchone()
     assert n > 0 and sym == "XAUUSD" and tf == "H1"
+
+
+def test_renormalize_uses_raw_server_time(tmp_path):
+    store = BarStore(tmp_path)
+    summer = datetime(2026, 7, 7, 10, 0, tzinfo=timezone.utc)
+    be = MemoryBackend(summer, clock="fixed:+120")  # stored with a wrong constant +2h
+    store.write("XAUUSD", Timeframe.H1, bars_to_frame(be._series(Timeframe.H1, summer - timedelta(days=2), summer)))
+    before = store.read("XAUUSD", Timeframe.H1)
+    store.renormalize("XAUUSD", Timeframe.H1, ServerClock("tz:Europe/Athens").to_utc)  # EEST = +3h in July
+    after = store.read("XAUUSD", Timeframe.H1)
+    assert len(after) == len(before)
+    assert ((before["time"] - after["time"]).dt.total_seconds() == 3600).all()
+    assert (after["server_epoch"] == before["server_epoch"]).all()

@@ -8,6 +8,7 @@ third parties, and nothing is interpolated or filled in.
 python -m algotrade.cli collect                     # all timeframes M1..D1, 3 years (HISTORY_YEARS)
 python -m algotrade.cli collect --tf M15 H1 --years 1
 python -m algotrade.cli data-report                 # quality + broker clock detection -> reports/data_quality.json
+python -m algotrade.cli renormalize                 # after changing BROKER_CLOCK: re-time stored bars from raw server time
 ```
 Re-running `collect` is incremental. It resumes from the last stored bar and never duplicates.
 
