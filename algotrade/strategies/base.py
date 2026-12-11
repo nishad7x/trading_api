@@ -24,6 +24,10 @@ class Strategy(abc.ABC):
     atr_period: int = 14
     sl_atr: float = 1.5
     tp_rr: float = 2.0
+    # Optional filters, applied after the raw signal: only keep signals whose bar falls in one of
+    # these UTC sessions / trend regimes (see algotrade.regime). Empty = no filter.
+    sessions: tuple = ()
+    regimes: tuple = ()
 
     name: str = "abstract"
     family: str = ""
@@ -35,6 +39,15 @@ class Strategy(abc.ABC):
     def generate(self, df: pd.DataFrame) -> pd.DataFrame:
         sig, reason = self.raw_signal(df)
         sig = sig.fillna(0).astype(int)
+        if self.sessions or self.regimes:
+            from ..regime import classify_regime
+            reg = classify_regime(df)
+            keep = pd.Series(True, index=df.index)
+            if self.sessions:
+                keep &= reg["session"].isin(self.sessions)
+            if self.regimes:
+                keep &= reg["trend_regime"].isin(self.regimes)
+            sig = sig.where(keep, 0)
         a = atr(df, self.atr_period)
         dist = self.sl_atr * a
         sl = np.where(sig == 1, df["close"] - dist, np.where(sig == -1, df["close"] + dist, np.nan))

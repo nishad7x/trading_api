@@ -236,6 +236,79 @@ def cmd_backtest(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_research(a: argparse.Namespace) -> int:
+    from .backtesting.engine import BacktestConfig, InstrumentSpec
+    from .backtesting.runner import cost_model_from_spec, load_spec
+    from .backtesting.validation import (_run, breakdown, leaderboard, monte_carlo, volume_ab_test, walk_forward)
+    from .connectors.models import Timeframe
+    from .market_data.store import BarStore
+    from .regime import classify_regime
+    from .strategies import REGISTRY
+    import pandas as pd
+    s = get_settings()
+    store = BarStore(s.data_dir)
+    names = sorted(REGISTRY) if a.strategy == ["all"] else a.strategy
+    cfg = BacktestConfig(initial_equity=a.equity, risk_pct=a.risk)
+    rows, ab = [], {}
+    for sym in a.symbol:
+        sspec = load_spec(s.data_dir, sym)
+        spec = InstrumentSpec.from_symbol_spec(sspec)
+        costs, notes = cost_model_from_spec(sspec, a.commission, a.slippage, 1.0)
+        stress, _ = cost_model_from_spec(sspec, a.commission, a.slippage + 5, 2.0)
+        bars = store.read(sym, Timeframe(a.tf))
+        if bars.empty:
+            print(f"{sym}: no stored {a.tf} bars; run collect first")
+            continue
+        regime = classify_regime(bars)
+        split = int(len(bars) * (1 - a.holdout))
+        print(f"\n{sym} {a.tf}: {len(bars)} bars, research {bars['time'].iat[0]:%Y-%m-%d}..{bars['time'].iat[split-1]:%Y-%m-%d}, "
+              f"hold-out {bars['time'].iat[split]:%Y-%m-%d}..{bars['time'].iat[-1]:%Y-%m-%d}; "
+              f"commission/lot/side={a.commission} slippage={a.slippage}pts")
+        for n in notes:
+            print("  note:", n)
+        print(f"  {'strategy':20} {'grid':>4} {'WF trades':>9} {'WF PF':>6} {'WF eff':>6} {'stable':>6} | "
+              f"{'HO trades':>9} {'HO PF':>6} {'HO net':>8} {'HO DD%':>7} {'stressPF':>8}")
+        for name in names:
+            r = walk_forward(bars, REGISTRY[name], spec, costs, cfg, holdout=a.holdout, folds=a.folds,
+                             min_trades=a.min_trades)
+            sig = REGISTRY[name](**r["final_params"]).generate(bars)
+            _, sm = _run(bars, sig, split, len(bars), spec, stress, cfg)
+            r["stress_holdout_pf"] = sm.get("profit_factor")
+            oos_all = pd.concat([t for t in (r["walk_forward_trades"], r["holdout_trades"]) if not t.empty],
+                                ignore_index=True) if not (r["walk_forward_trades"].empty and r["holdout_trades"].empty) \
+                else pd.DataFrame()
+            r["monte_carlo"] = monte_carlo(oos_all, a.equity)
+            r["breakdown_out_of_sample"] = breakdown(oos_all, bars, regime)
+            r["symbol"], r["timeframe"], r["cost_notes"] = sym, a.tf, notes
+            rows.append(r)
+            w, h = r["walk_forward_oos"], r["holdout"]
+            print(f"  {name:20} {r['grid_size']:>4} {w['trades']:>9} {str(w['profit_factor']):>6} "
+                  f"{str(r['walk_forward_efficiency']):>6} {r['params_stable']:>6} | {h.get('total_trades', 0):>9} "
+                  f"{str(h.get('profit_factor')):>6} {h.get('net_profit', 0):>8.0f} {h.get('max_drawdown_pct', 0):>7.1f} "
+                  f"{str(r['stress_holdout_pf']):>8}")
+        ab[sym] = {g: volume_ab_test(bars, spec, costs, cfg, holdout=a.holdout, min_grade=g) for g in ("A*", "A", "B")}
+        print("  A/B tick-volume filter in confluence (trades / PF):")
+        for g, res in ab[sym].items():
+            wv, nv = res["with_volume"], res["without_volume"]
+            print(f"    min grade {g:2}: research with {wv['research']['trades']}/{wv['research']['profit_factor']} "
+                  f"without {nv['research']['trades']}/{nv['research']['profit_factor']} | hold-out with "
+                  f"{wv['holdout']['trades']}/{wv['holdout']['profit_factor']} without "
+                  f"{nv['holdout']['trades']}/{nv['holdout']['profit_factor']} | hold-out diff "
+                  f"{res['holdout_difference']}")
+    board = leaderboard(rows)
+    print(f"\nLeaderboard (ranked by hold-out PF; hold-out evaluated once with research-period params):")
+    for b in board:
+        print(f"  {b['symbol']:7} {b['strategy']:20} HO PF {str(b['holdout_pf']):>5} trades {b['holdout_trades']:>5} "
+              f"WF PF {str(b['wf_oos_pf']):>5} stress {str(b['stress_holdout_pf']):>5} p={b['holdout_p_value']} "
+              f"(need <={b['p_threshold']}) -> {b['verdict']}")
+    Path(a.json).parent.mkdir(parents=True, exist_ok=True)
+    clean = [{k: v for k, v in r.items() if not k.endswith("_trades")} for r in rows]
+    Path(a.json).write_text(json.dumps({"leaderboard": board, "results": clean, "volume_ab": ab,
+                                        "settings": vars(a) | {"fn": None}}, indent=2, default=str))
+    print(f"\nreport written to {a.json}. Past results on one broker's data; not a forecast and not advice.")
+    return 0
+
+
 def pd_ts(x: str):  # type: ignore[no-untyped-def]
     import pandas as pd
     return pd.Timestamp(x, tz="UTC")
@@ -277,6 +350,19 @@ def main(argv: list[str] | None = None) -> int:
     bt.add_argument("--spread-mult", type=float, default=1.0)
     bt.add_argument("--json", default="reports/backtest.json")
     bt.set_defaults(fn=cmd_backtest)
+    rs = sub.add_parser("research", help="walk-forward + hold-out + stress + Monte Carlo + volume A/B + leaderboard")
+    rs.add_argument("--symbol", nargs="+", default=["XAUUSD", "NAS100"])
+    rs.add_argument("--tf", default="M15")
+    rs.add_argument("--strategy", nargs="+", default=["all"])
+    rs.add_argument("--equity", type=float, default=10_000)
+    rs.add_argument("--risk", type=float, default=0.5)
+    rs.add_argument("--commission", type=float, default=0.0)
+    rs.add_argument("--slippage", type=float, default=0.0)
+    rs.add_argument("--holdout", type=float, default=0.3)
+    rs.add_argument("--folds", type=int, default=4)
+    rs.add_argument("--min-trades", type=int, default=30)
+    rs.add_argument("--json", default="reports/research.json")
+    rs.set_defaults(fn=cmd_research)
     a = p.parse_args(argv)
     try:
         return a.fn(a)
