@@ -18,7 +18,7 @@ import pandas as pd
 
 from ..connectors.models import Timeframe
 
-MAX_GAP_ROWS = 200
+MAX_GAP_ROWS = 100_000  # effectively all runs; the JSON report is for inspection
 
 
 @dataclass
