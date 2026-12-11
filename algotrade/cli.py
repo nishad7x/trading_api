@@ -309,6 +309,63 @@ def cmd_research(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_risk_status(a: argparse.Namespace) -> int:
+    from dataclasses import asdict
+    from .risk import RiskStateStore, load_limits
+    store = RiskStateStore(a.state_dir)
+    print("limits:", json.dumps(asdict(load_limits(a.limits)), default=str))
+    print("state: ", json.dumps(asdict(store.load())))
+    print("kill file:", store.kill_file_reason() or "absent")
+    return 0
+
+
+def cmd_kill(a: argparse.Namespace) -> int:
+    from .risk import RiskStateStore
+    store = RiskStateStore(a.state_dir)
+    if a.reset:
+        store.reset_kill_switch(store.load())
+        print("kill switch cleared by operator")
+    else:
+        store.dir.mkdir(parents=True, exist_ok=True)
+        store.kill_file.write_text(a.reason)
+        print(f"kill switch ON ({store.kill_file}): no new entries will pass the risk engine")
+    return 0
+
+
+def cmd_risk_dryrun(a: argparse.Namespace) -> int:
+    """Evaluate a hypothetical trade against the LIVE account. Mode is forced to shadow: never sends."""
+    from .config import ExecutionMode
+    s = get_settings().model_copy(update={"mode": ExecutionMode.SHADOW})
+    backend = make_backend()
+    if not _wait_for_ea(backend, a.wait):
+        return 2
+    try:
+        return _dryrun(a, s, backend)
+    finally:
+        backend.shutdown()
+
+
+def _dryrun(a: argparse.Namespace, s, backend) -> int:  # type: ignore[no-untyped-def]
+    from .execution import ExecutionGate
+    from .risk import RiskEngine, RiskStateStore, TradeIntent, load_limits
+    tick = backend.tick(a.symbol)
+    spec = backend.symbol_info(a.symbol)
+    entry = tick.ask if a.direction == "buy" else tick.bid
+    d = 1 if a.direction == "buy" else -1
+    sl = entry - d * a.sl_points * spec.point
+    tp = entry + d * a.sl_points * a.rr * spec.point
+    gate = ExecutionGate(backend, s, RiskEngine(load_limits(a.limits), s.symbol_list), RiskStateStore(a.state_dir),
+                         audit_path="logs/decisions_dryrun.jsonl")
+    r = gate.submit(TradeIntent(a.symbol, d, sl, tp, "dryrun", datetime.now(timezone.utc).isoformat(), "manual dry run"),
+                    spec)
+    print(f"status: {r.status}  (shadow: nothing sent)")
+    for c in r.decision.checks if r.decision else []:
+        print(f"  {'PASS' if c.passed else 'FAIL'}  {c.name:26} {c.detail}")
+    if r.request:
+        print("would send:", json.dumps({k: r.request[k] for k in ("symbol", "type", "volume", "price", "sl", "tp", "magic")}))
+    return 0
+
+
 def pd_ts(x: str):  # type: ignore[no-untyped-def]
     import pandas as pd
     return pd.Timestamp(x, tz="UTC")
@@ -363,6 +420,22 @@ def main(argv: list[str] | None = None) -> int:
     rs.add_argument("--min-trades", type=int, default=30)
     rs.add_argument("--json", default="reports/research.json")
     rs.set_defaults(fn=cmd_research)
+    for name, fn, hlp in (("risk-status", cmd_risk_status, "show risk limits and persisted risk state"),
+                          ("kill", cmd_kill, "turn the kill switch on (or --reset to clear it)"),
+                          ("risk-dryrun", cmd_risk_dryrun, "evaluate a hypothetical trade on the live account; never sends")):
+        sp = sub.add_parser(name, help=hlp)
+        sp.add_argument("--limits", default="config/risk.yaml")
+        sp.add_argument("--state-dir", default="data/state")
+        sp.set_defaults(fn=fn)
+        if name == "kill":
+            sp.add_argument("--reason", default="manual kill switch")
+            sp.add_argument("--reset", action="store_true")
+        if name == "risk-dryrun":
+            sp.add_argument("--symbol", default="XAUUSD")
+            sp.add_argument("--direction", choices=["buy", "sell"], default="buy")
+            sp.add_argument("--sl-points", type=float, default=500)
+            sp.add_argument("--rr", type=float, default=2.0)
+            sp.add_argument("--wait", type=float, default=60)
     a = p.parse_args(argv)
     try:
         return a.fn(a)
