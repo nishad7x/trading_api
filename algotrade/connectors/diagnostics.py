@@ -45,7 +45,7 @@ def pick_filling(filling_flags: int) -> int:
     return ORDER_FILLING_RETURN
 
 
-def run_readonly_checks(backend: MT5Backend, canonical: tuple[str, ...] = ("XAUUSD", "NAS100", "EURUSD"),
+def run_readonly_checks(backend: MT5Backend, canonical: tuple[str, ...] = ("XAUUSD", "NAS100"),
                         bars: int = 200, stale_after_s: float = 120.0) -> list[CheckResult]:
     out: list[CheckResult] = []
     ctx: dict[str, Any] = {}

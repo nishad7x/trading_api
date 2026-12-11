@@ -41,7 +41,7 @@ python -m algotrade.cli gen-token          # copy the output
 python -m algotrade.cli check
 ```
 It starts the bridge, waits for the EA, and runs the 10 read-only steps: terminal, connection, account,
-demo/real, symbol discovery (XAUUSD/NAS100/EURUSD aliases), M15 candles, bid/ask, positions, symbol specs, and
+demo/real, symbol discovery (XAUUSD/NAS100 aliases; set `ALGOTRADE_SYMBOLS` to change), M15 candles, bid/ask, positions, symbol specs, and
 `order_check` (broker validation only, **never sent**). The report is saved to
 `reports/mt5_readonly_check.json`. Review it before sharing, because it includes your account number and
 balances (the account holder name is left out).

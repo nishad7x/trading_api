@@ -10,6 +10,7 @@ def test_safe_defaults(monkeypatch):
     s = Settings(_env_file=None)
     assert s.mode is ExecutionMode.SHADOW and s.real_trading_enabled is False
     assert s.bridge_host == "127.0.0.1" and s.history_years == 3.0
+    assert s.symbol_list == ("XAUUSD", "NAS100")
 
 
 def test_non_loopback_host_refused():

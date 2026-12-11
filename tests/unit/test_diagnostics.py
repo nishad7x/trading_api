@@ -13,7 +13,7 @@ def test_readonly_checks_never_send_orders():
     assert {r.status for r in results} <= {"PASS", "WARN"}, [(r.step, r.status, r.detail) for r in results]
     assert not any(c.type == "order_send" for c in ea.received)
     resolved = results[4].data["resolved"]
-    assert resolved == {"XAUUSD": "GOLD", "NAS100": "USTEC", "EURUSD": "EURUSDm"}
+    assert resolved == {"XAUUSD": "GOLD", "NAS100": "USTEC"}
     assert "name" not in results[2].data  # account holder name kept out of reports
 
 

@@ -72,7 +72,7 @@ def cmd_check(a: argparse.Namespace) -> int:
     if not _wait_for_ea(backend, a.wait):
         return 2
     try:
-        results = run_readonly_checks(backend)
+        results = run_readonly_checks(backend, get_settings().symbol_list)
     finally:
         backend.shutdown()
     for r in results:

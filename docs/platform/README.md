@@ -1,6 +1,6 @@
 # AlgoTrade: MT5 platform on awesome-claude-trading
 
-Research and execution platform for XAUUSD, NAS100 (USTEC/US100) and EURUSD on MetaTrader 5, built on
+Research and execution platform for XAUUSD and NAS100 (USTEC/US100) on MetaTrader 5 (EURUSD optional via `ALGOTRADE_SYMBOLS`), built on
 macOS + Wine. **Educational and research software, not financial advice. No profitability is claimed or
 implied.**
 

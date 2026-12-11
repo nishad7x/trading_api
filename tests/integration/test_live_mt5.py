@@ -19,7 +19,8 @@ def test_readonly_end_to_end():
     backend = make_backend()
     try:
         assert _wait_for_ea(backend, 60), "EA never polled the bridge"
-        results = run_readonly_checks(backend)
+        from algotrade.config import get_settings
+        results = run_readonly_checks(backend, get_settings().symbol_list)
     finally:
         backend.shutdown()
     for r in results:

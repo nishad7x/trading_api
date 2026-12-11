@@ -54,6 +54,13 @@ class Settings(BaseSettings):
     real_trading_enabled: bool = Field(default=False, alias="REAL_TRADING_ENABLED")
     real_trading_confirm_login: int | None = Field(default=None, alias="REAL_TRADING_CONFIRM_LOGIN")
 
+    # --- instruments (canonical names; broker aliases are discovered). EURUSD is supported but off by default.
+    symbols: str = Field(default="XAUUSD,NAS100", alias="ALGOTRADE_SYMBOLS")
+
+    @property
+    def symbol_list(self) -> tuple[str, ...]:
+        return tuple(s.strip().upper() for s in self.symbols.split(",") if s.strip())
+
     # --- broker clock (see algotrade/connectors/server_clock.py)
     broker_clock: str = Field(default="live", alias="BROKER_CLOCK")
 
