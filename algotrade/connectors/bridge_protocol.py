@@ -17,6 +17,7 @@ PROTOCOL_VERSION = 1
 READ_COMMANDS = frozenset({
     "terminal_info", "account_info", "symbols", "symbol_info", "symbol_select", "tick",
     "rates", "rates_range", "ticks_range", "positions", "orders", "history_deals", "order_check",
+    "calc_profit",
 })
 TRADE_COMMANDS = frozenset({"order_send"})
 ALL_COMMANDS = READ_COMMANDS | TRADE_COMMANDS

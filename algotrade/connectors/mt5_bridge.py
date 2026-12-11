@@ -160,6 +160,12 @@ class BridgeBackend(MT5Backend):
         d = self._call("order_check", **self._req_params(request))
         return OrderResult(retcode=int(d["retcode"]), comment=d.get("comment", ""), raw=d)
 
+    def calc_profit(self, symbol: str, order_type: int, volume: float, price_open: float,
+                    price_close: float) -> float:
+        d = self._call("calc_profit", symbol=symbol, type=order_type, volume=volume, price_open=price_open,
+                       price_close=price_close)
+        return float(d["profit"])
+
     # ---------------------------------------------------------------- trading
     def order_send(self, request: OrderRequest) -> OrderResult:
         if not self._trading_enabled:
