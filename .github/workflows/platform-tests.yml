@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   pytest:
-    runs-on: ubuntu-latest
+    # setup-python has no 3.9 build for ubuntu-latest (26.04); 22.04 still has it
+    runs-on: ubuntu-22.04
     strategy:
       matrix:
         python-version: ["3.9", "3.12"]   # 3.9 = macOS Command Line Tools default
