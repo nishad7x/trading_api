@@ -78,6 +78,9 @@ class FakeEA:
             return {"rows": []}
         if cmd.type == "order_check":
             return {"retcode": 0, "comment": "Done", "margin": 48.0}
+        if cmd.type == "calc_profit":  # 100 oz contract
+            d = 1 if int(p.get("type", 0)) == 0 else -1
+            return {"profit": (float(p["price_close"]) - float(p["price_open"])) * d * float(p["volume"]) * 100}
         if cmd.type == "order_send":
             return {"retcode": 10009, "comment": "Request executed", "order": 1, "deal": 2, "volume": 0.01,
                     "price": 2400.2, "request_id": 3}

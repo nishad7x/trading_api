@@ -198,6 +198,13 @@ class NativeBackend(MT5Backend):
             raise self._err("order_check")
         return OrderResult(retcode=res.retcode, comment=res.comment, raw=res._asdict())
 
+    def calc_profit(self, symbol: str, order_type: int, volume: float, price_open: float,
+                    price_close: float) -> float:
+        v = self.mt5.order_calc_profit(order_type, symbol, volume, price_open, price_close)
+        if v is None:
+            raise self._err("order_calc_profit")
+        return float(v)
+
     def order_send(self, request: OrderRequest) -> OrderResult:
         if not self._trading_enabled:
             raise TradingDisabled("order_send refused: trading not enabled by the execution engine")

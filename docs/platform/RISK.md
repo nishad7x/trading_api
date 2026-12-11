@@ -28,7 +28,7 @@ TradeIntent -> RiskEngine.evaluate -> audit log -> mode gate -> order_check -> o
 | max_drawdown | −10% from peak equity. Also trips the kill switch, which then needs a manual reset |
 | max_positions | 2 open, and 1 per symbol. Only positions in the platform's magic range 70000000–79999999 count |
 | trades_per_day / loss_streak | At most 10 entries a day, with a pause for the rest of the day after 3 losses in a row |
-| tick_value | The broker tick value must equal contract size × tick size when the profit currency is the account currency |
+| tick_value | If the EA answers `calc_profit`, MT5's own `OrderCalcProfit` gives the loss per lot at the stop, and that figure is used for sizing. If not, the symbol's tick value must equal contract size × tick size when the profit currency is the account currency, otherwise the trade is blocked. Alpari demo reports an XAUUSD tick value of 0.1 against a 100 oz contract, which would size trades 10× too big |
 | position_size | Lots = equity × 0.5% ÷ (stop distance ÷ tick size × tick value), rounded **down** to the lot step. Rejected if the minimum lot would risk more than 1% |
 
 `config/risk.yaml` can tighten these limits. It cannot go above the hard caps in

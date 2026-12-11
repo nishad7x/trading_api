@@ -20,10 +20,10 @@
 //| Educational/research software. Not financial advice.            |
 //+------------------------------------------------------------------+
 #property copyright "AlgoTrade (built on awesome-claude-trading)"
-#property version   "1.00"
+#property version   "1.10"
 #property strict
 
-#define EA_VERSION       "0.1.0"
+#define EA_VERSION       "0.2.0"
 #define PROTOCOL_VERSION 1
 #define MAX_TICK_ROWS    100000
 
@@ -468,6 +468,16 @@ string CmdOrderCheck()
           KV("margin_level", JNum(cr.margin_level)) + "}");
   }
 
+// Read-only: the broker's own P&L for a hypothetical position (used for position sizing).
+string CmdCalcProfit(string &err)
+  {
+   double profit = 0;
+   ENUM_ORDER_TYPE t = (PL("type", 0) == 1) ? ORDER_TYPE_SELL : ORDER_TYPE_BUY;
+   if(!OrderCalcProfit(t, P("symbol"), PD("volume", 1.0), PD("price_open"), PD("price_close"), profit))
+     { err = "OrderCalcProfit failed err " + IntegerToString(GetLastError()); return(""); }
+   return("{" + KV("profit", JNum(profit)) + "}");
+  }
+
 bool MagicOk(const long magic) { return(magic >= MagicMin && magic <= MagicMax); }
 
 string CmdOrderSend(string &err)
@@ -516,6 +526,7 @@ string Execute(const string ctype, string &err)
    if(ctype == "orders")        return(CmdOrders());
    if(ctype == "history_deals") return(CmdHistoryDeals(err));
    if(ctype == "order_check")   return(CmdOrderCheck());
+   if(ctype == "calc_profit")   return(CmdCalcProfit(err));
    if(ctype == "order_send")    return(CmdOrderSend(err));
    err = "unknown command " + ctype;
    return("");

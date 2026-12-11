@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 from ..config import ExecutionMode, Settings
-from ..connectors.base import MT5Backend
+from ..connectors.base import MT5Backend, MT5Error
 from ..connectors.diagnostics import ORDER_TYPE_BUY, TRADE_ACTION_DEAL, pick_filling
 from ..connectors.models import AccountMode, OrderRequest, SymbolSpec
 from ..risk import Decision, RiskEngine, RiskStateStore, TradeIntent
@@ -87,7 +87,8 @@ class ExecutionGate:
         tick = self.backend.tick(intent.symbol)
         positions = self.backend.positions()
         decision = self.engine.evaluate(intent, account, positions, spec, tick, self.clock(), state,
-                                        canonical_symbol, self.store.kill_file_reason())
+                                        canonical_symbol, self.store.kill_file_reason(),
+                                        self._broker_loss_per_lot(intent, tick))
         self.store.save(state)  # persist rolled day/week, peak and any kill-switch trip
         if not decision.approved:
             return self._finish(intent, GateResult("rejected", decision, note="; ".join(decision.failures)))
@@ -132,6 +133,19 @@ class ExecutionGate:
             self.store.save(state)
         return self._finish(intent, GateResult("sent" if ok else "send_failed", decision, reqd, res.model_dump(),
                                                note=f"retcode {res.retcode} {res.comment}"))
+
+    def _broker_loss_per_lot(self, intent: TradeIntent, tick) -> Optional[float]:  # type: ignore[no-untyped-def]
+        """Ask the broker (read-only OrderCalcProfit) what 1 lot loses from entry to the stop."""
+        if not intent.sl:
+            return None
+        entry = tick.ask if intent.direction == 1 else tick.bid
+        try:
+            p = self.backend.calc_profit(intent.symbol, ORDER_TYPE_BUY if intent.direction == 1 else ORDER_TYPE_SELL,
+                                         1.0, entry, intent.sl)
+        except (NotImplementedError, MT5Error) as exc:
+            log.warning("calc_profit unavailable (%s); falling back to symbol tick value", exc)
+            return None
+        return -p if p < 0 else None
 
     def _real_guard(self, login: int, trade_mode: AccountMode) -> Optional[str]:
         s = self.settings

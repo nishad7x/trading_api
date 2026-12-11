@@ -96,6 +96,11 @@ class MT5Backend(abc.ABC):
     def order_check(self, request: OrderRequest) -> OrderResult:
         """Broker-side validation without execution (margin, stops, volume)."""
 
+    def calc_profit(self, symbol: str, order_type: int, volume: float, price_open: float,
+                    price_close: float) -> float:
+        """Broker-computed P&L (account currency) of a hypothetical position. Read-only (OrderCalcProfit)."""
+        raise NotImplementedError
+
     # ---- trading (guarded)
     @abc.abstractmethod
     def order_send(self, request: OrderRequest) -> OrderResult:

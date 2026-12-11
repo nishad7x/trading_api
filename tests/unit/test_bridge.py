@@ -156,3 +156,9 @@ def test_order_send_refused_until_enabled(app, backend):
             backend.order_send(req)
         assert not any(c.type == "order_send" for c in ea.received)
         assert backend.order_check(req).retcode == 0
+
+
+def test_calc_profit_is_a_read_command(app, backend):
+    with FakeEA(app) as ea:
+        assert backend.calc_profit("GOLD", 1, 1.0, 2400.2, 2405.2) == pytest.approx(-500.0)
+        assert ea.received[-1].type == "calc_profit"

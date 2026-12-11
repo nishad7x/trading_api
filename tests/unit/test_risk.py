@@ -166,7 +166,8 @@ def test_state_store_roundtrip_and_kill_file(tmp_path):
 
 # ------------------------------------------------------------------ execution gate
 class StubBackend:
-    def __init__(self, acc=None, positions=(), check_retcode=0, send_retcode=10009):
+    def __init__(self, acc=None, positions=(), check_retcode=0, send_retcode=10009, calc=None, sp=None):
+        self.calc, self.sp = calc, sp
         self.acc, self.pos = acc or account(), list(positions)
         self.check_retcode, self.send_retcode = check_retcode, send_retcode
         self.sent, self.checked, self.trading = [], [], False
@@ -175,13 +176,19 @@ class StubBackend:
         return self.acc
 
     def symbol_info(self, s):
-        return spec()
+        return self.sp or spec()
 
     def tick(self, s):
         return tick()
 
     def positions(self, symbol=None):
         return self.pos
+
+    def calc_profit(self, symbol, order_type, volume, price_open, price_close):
+        if self.calc is None:
+            raise NotImplementedError
+        d = 1 if order_type == 0 else -1
+        return (price_close - price_open) * d * volume * self.calc
 
     def order_check(self, req):
         self.checked.append(req)
@@ -267,3 +274,15 @@ def test_tick_value_mismatch_blocks_trading():
     # contract 100 x tick 0.01 = 1.0 USD per tick per lot; a broker value of 0.1 would make sizes 10x too big
     d = evaluate(sp=spec(trade_tick_value=0.1, trade_tick_value_loss=0.1, trade_tick_value_profit=0.1))
     assert not d.approved and "tick_value" in failed(d)
+
+
+def test_broker_calc_profit_overrides_a_wrong_tick_value(tmp_path):
+    bad = spec(trade_tick_value=0.1, trade_tick_value_loss=0.1, trade_tick_value_profit=0.1)
+    # without the broker calculation the mismatch blocks the trade
+    assert gate(tmp_path / "a", "shadow", StubBackend(sp=bad)).submit(intent()).status == "rejected"
+    # the broker books $100 per 1.00 per lot: stop 5.00 -> $500/lot -> 0.10 lots for $50
+    r = gate(tmp_path / "b", "shadow", StubBackend(sp=bad, calc=100)).submit(intent())
+    assert r.status == "shadow" and r.decision.lots == pytest.approx(0.10)
+    # if the broker really booked $10 per 1.00, the size follows the broker: 1.00 lot for $50
+    r = gate(tmp_path / "c", "shadow", StubBackend(sp=bad, calc=10)).submit(intent())
+    assert r.decision.lots == pytest.approx(1.0)

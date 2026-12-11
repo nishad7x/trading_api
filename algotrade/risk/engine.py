@@ -80,7 +80,10 @@ class RiskEngine:
 
     def evaluate(self, intent: TradeIntent, account: AccountInfo, positions: list[Position], spec: SymbolSpec,
                  tick: Tick, now: datetime, state: RiskState, canonical_symbol: Optional[str] = None,
-                 kill_reason: Optional[str] = None) -> Decision:
+                 kill_reason: Optional[str] = None, broker_loss_per_lot: Optional[float] = None) -> Decision:
+        """``broker_loss_per_lot``: the broker's own OrderCalcProfit loss for 1 lot from entry to the stop
+        (positive number, account currency). When given it is used for sizing, because it is exactly
+        what the broker will book; the symbol's tick value is then only cross-checked."""
         L = self.limits
         checks: list[Check] = []
 
@@ -149,7 +152,12 @@ class RiskEngine:
         # --- broker tick value sanity: for a profit currency equal to the account currency, one tick on one
         # lot must be worth contract_size x tick_size. A mismatch means sizing would be wrong by that factor.
         tv = spec.trade_tick_value_loss or spec.trade_tick_value
-        if spec.currency_profit and spec.currency_profit == account.currency and spec.trade_contract_size > 0:
+        if broker_loss_per_lot is not None and sl_ok:
+            implied = broker_loss_per_lot / (dist / spec.trade_tick_size)
+            add("tick_value", broker_loss_per_lot > 0,
+                f"broker OrderCalcProfit: {broker_loss_per_lot:.2f} {account.currency}/lot to stop = "
+                f"{implied:g} per tick (symbol spec says {tv})")
+        elif spec.currency_profit and spec.currency_profit == account.currency and spec.trade_contract_size > 0:
             expect = spec.trade_contract_size * spec.trade_tick_size
             add("tick_value", expect > 0 and abs(tv / expect - 1) <= 0.02,
                 f"broker tick value {tv} vs contract x tick size {expect:g} {account.currency}")
@@ -158,7 +166,7 @@ class RiskEngine:
         lots = risk_amt = risk_pct = 0.0
         want = min(intent.risk_pct or L.risk_pct, L.risk_pct)
         if sl_ok:
-            per_lot = loss_per_lot(dist, spec)
+            per_lot = broker_loss_per_lot if broker_loss_per_lot else loss_per_lot(dist, spec)
             lots = floor_lots(eq * want / 100 / per_lot, spec) if per_lot > 0 else 0.0
             risk_amt = lots * per_lot
             risk_pct = 100 * risk_amt / eq if eq > 0 else float("inf")
